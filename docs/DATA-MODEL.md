@@ -191,6 +191,8 @@ pub struct ReceiptLine {
 
 ## 4. Supporting input structures
 
+See [client input schemas](DATA-SCHEMAS.md) for numeric ranges, validation rules and JSON examples.
+
 These input types are provided as call arguments but are not stored directly in persistent storage:
 
 - `LineInput`:
