@@ -1100,6 +1100,50 @@ fn po_id_zero_returns_invalid_po_id() {
 }
 
 #[test]
+fn create_po_max_line_id() {
+    let f = fixture();
+    let po_id = 54;
+    let max_line_id = u32::MAX;
+    let lines = soroban_sdk::vec![
+        &f.env,
+        LineInput {
+            line_id: max_line_id,
+            ordered_quantity: 3,
+            unit_price: 5,
+        },
+    ];
+
+    authorized_create(&f, po_id, &lines);
+
+    let po = header(&f, po_id);
+    let line = f.client().get_line(&po_id, &max_line_id);
+    assert_eq!(po.line_ids, soroban_sdk::vec![&f.env, max_line_id]);
+    assert_eq!(line.line_id, max_line_id);
+    assert_eq!(line.ordered_quantity, 3);
+    assert_eq!(line.unit_price, 5);
+}
+
+#[test]
+fn minimal_valid_po_creation() {
+    let f = fixture();
+    let po_id = 54;
+    let lines = soroban_sdk::vec![
+        &f.env,
+        LineInput {
+            line_id: 1,
+            ordered_quantity: 1,
+            unit_price: 1,
+        },
+    ];
+
+    authorized_create(&f, po_id, &lines);
+
+    let po = header(&f, po_id);
+    assert_eq!(po.total_value, 1);
+    assert_eq!(po.status, PoStatus::Draft);
+}
+
+#[test]
 fn line_id_zero_returns_invalid_line() {
     let f = fixture();
     let po_id = 54;
