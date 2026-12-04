@@ -121,6 +121,8 @@ For step-by-step Stellar CLI commands that create and fund a PO, see
 
 ## Offline payout verification
 
+See [checked settlement arithmetic](docs/MATH-SAFETY.md) for integer bounds and overflow handling.
+
 `scripts/calc-receipt-value.py` rechecks a receipt payout from local JSON files
 without a network connection or a running ledger:
 
