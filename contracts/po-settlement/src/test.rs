@@ -1347,6 +1347,29 @@ fn duplicate_funding_cannot_charge_buyer_twice() {
 }
 
 #[test]
+fn fund_cancelled_po_returns_invalid_state() {
+    let f = fixture();
+    let po_id = 64;
+    create_and_accept(&f, po_id, &valid_lines(&f.env));
+    authorized_cancel(&f, po_id);
+
+    let cancelled = header(&f, po_id);
+    assert_eq!(cancelled.status, PoStatus::Cancelled);
+    let buyer_balance = cancelled.total_value;
+    StellarAssetClient::new(&f.env, &f.token)
+        .mock_all_auths()
+        .mint(&f.buyer, &buyer_balance);
+    let escrow_balance = token_balance(&f, &f.contract);
+
+    let result = f.client().mock_all_auths().try_fund_po(&po_id);
+
+    assert_eq!(result, Err(Ok(PoError::InvalidState)));
+    assert_eq!(header(&f, po_id), cancelled);
+    assert_eq!(token_balance(&f, &f.buyer), buyer_balance);
+    assert_eq!(token_balance(&f, &f.contract), escrow_balance);
+}
+
+#[test]
 fn unknown_po_funding_fails_without_token_changes() {
     let f = fixture();
     let admin = StellarAssetClient::new(&f.env, &f.token);
@@ -2984,7 +3007,6 @@ fn accepted_unfunded_po_cancels_with_both_parties_and_no_refund() {
         )
     );
     assert!(f.client().mock_all_auths().try_cancel_po(&203).is_err());
-    assert!(f.client().mock_all_auths().try_fund_po(&203).is_err());
     let quantities = valid_receipt(&f);
     assert!(f
         .client()
