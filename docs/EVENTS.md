@@ -6,10 +6,11 @@ part of the interface and consumers should decode values by position. Monetary
 values are signed `i128` token base units; identifiers are `u64` values and
 addresses are Soroban `Address` values.
 
-The contract currently emits `po_created`, `po_funded`, `po_refunded`,
-`receipt_submitted`, and `receipt_settled`. The remaining lifecycle entries are reserved schema
-documentation for the corresponding transitions; consumers must not infer that
-an event was emitted unless it is present in the transaction event stream.
+The contract emits `po_created`, `po_funded`, `receipt_submitted`,
+`receipt_rejected`, `receipt_settled`, and `po_refunded`. The `po_accepted`
+and `po_cancelled` rows describe reserved schemas.
+
+For event ingestion and checkpointing, see [the indexing guide](EVENT-INDEXING.md).
 
 ## Event catalog
 
@@ -19,6 +20,7 @@ an event was emitted unless it is present in the transaction event stream.
 | `po_accepted` | `accept_po` | `("po_accepted", po_id)` | `supplier` |
 | `po_funded` | `fund_po` | `("po_funded", po_id)` | `(buyer, total_value)` |
 | `receipt_submitted` | `submit_receipt` | `("receipt_submitted", po_id, receipt_id)` | `supplier` |
+| `receipt_rejected` | `reject_receipt` | `("receipt_rejected", po_id, receipt_id)` | `buyer` |
 | `receipt_settled` | `accept_receipt_and_settle` | `("receipt_settled", po_id, receipt_id)` | `payout` |
 | `po_cancelled` | `cancel_po` | `("po_cancelled", po_id)` | `refund` |
 | `po_refunded` | `cancel_po` | `("po_refunded", po_id)` | `(buyer, refund)` |
