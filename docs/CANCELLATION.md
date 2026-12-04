@@ -7,6 +7,9 @@ The implementation is in [`contracts/po-settlement/src/lib.rs`](../contracts/po-
 lines 537–605 in the cancellation implementation reference used for this
 specification.
 
+For a delivery dispute on an order that should stay open, see
+[correcting a disputed receipt](DISPUTE-RESOLUTION.md).
+
 ## Authorization
 
 The buyer and supplier stored in the PO header each call `require_auth()`.
