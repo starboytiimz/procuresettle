@@ -3336,6 +3336,21 @@ fn three_sequential_partial_receipts_reach_closed_state() {
 }
 
 #[test]
+fn get_line_nonexistent_po_returns_not_found() {
+    let f = fixture();
+    let existing_po_id = 211;
+    let line_id = 1;
+    authorized_create(&f, existing_po_id, &valid_lines(&f.env));
+
+    let client = f.client();
+    assert_eq!(client.get_line(&existing_po_id, &line_id).line_id, line_id);
+    assert_eq!(
+        client.try_get_line(&7777, &line_id),
+        Err(Ok(PoError::NotFound))
+    );
+}
+
+#[test]
 fn querying_unknown_line_id_returns_not_found() {
     let f = fixture();
     let lines = valid_lines(&f.env);
