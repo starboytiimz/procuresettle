@@ -1,5 +1,7 @@
 # ProcureSettle state machine transition reference
 
+See [authorization patterns](AUTH-PATTERNS.md) for role checks and test examples.
+
 This document defines the complete state machine transition matrices for
 purchase orders (`PoStatus`) and receipts (`ReceiptStatus`) in ProcureSettle,
 reflecting the contract rules in
