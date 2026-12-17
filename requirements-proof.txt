@@ -10,7 +10,7 @@ pydantic==2.14.3
 pydantic_core==2.50.4
 requests-sse==0.5.3
 requests==2.34.2
-stellar-sdk==13.1.0
+stellar-sdk==17.0.2
 typing-inspection==0.4.5
 typing_extensions==4.16.0
 urllib3==2.8.0
