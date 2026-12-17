@@ -25,7 +25,7 @@ sys.modules[SPEC.name] = calculator
 SPEC.loader.exec_module(calculator)
 
 
-def run_script(po_file: Path, receipt_file: Path) -> subprocess.CompletedProcess[str]:
+def run_script(po_file: Path, receipt_file: Path, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [
             sys.executable,
@@ -34,11 +34,46 @@ def run_script(po_file: Path, receipt_file: Path) -> subprocess.CompletedProcess
             str(po_file),
             "--receipt-file",
             str(receipt_file),
+            *args,
         ],
         capture_output=True,
         text=True,
         check=False,
     )
+
+
+class JsonOutputTests(unittest.TestCase):
+    def test_integer_and_decimal_amounts(self):
+        for fixture, description, quantity, remaining, price, total in (
+            ("single-line", "Widgets", 6, 10, "6", "36"),
+            ("decimal-price", "Decimal-price item", 3, 3, "0.125", "0.375"),
+        ):
+            with self.subTest(fixture=fixture):
+                result = run_script(
+                    FIXTURES / f"po-{fixture}.json",
+                    FIXTURES / f"receipt-{fixture}.json",
+                    "--json",
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(json.loads(result.stdout), {
+                    "lines": [{
+                        "line_id": 1,
+                        "description": description,
+                        "quantity_delta": quantity,
+                        "remaining": remaining,
+                        "unit_price": price,
+                        "payout": total,
+                    }],
+                    "total_payout": total,
+                })
+
+    def test_validation_error_has_no_json(self):
+        result = run_script(
+            FIXTURES / "po-single-line.json", FIXTURES / "receipt-multi-line.json", "--json"
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("error:", result.stderr)
 
 
 class SuccessfulCalculationTests(unittest.TestCase):
