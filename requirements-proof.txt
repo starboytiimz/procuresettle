@@ -3,7 +3,7 @@ annotated-types==0.8.0
 certifi==2026.10.23
 cffi==2.1.1
 charset-normalizer==3.5.2
-idna==3.20
+idna==3.22
 mnemonic==0.21
 pycparser==3.12
 pydantic==2.14.3
