@@ -206,6 +206,167 @@ fn independently_calculate_accepted_value(f: &Fixture, po_id: u64) -> i128 {
     expected
 }
 
+#[test]
+fn test_get_remaining_line_quantity_lifecycle() {
+    let f = fixture();
+    let lines = valid_lines(&f.env);
+    let po_id = 100_u64;
+    let receipt_id = 1_u64;
+
+    // 1. Verify get_remaining_line_quantity returns Err(Ok(PoError::NotFound)) for non-existent PO before creation
+    let res_missing_po = f.client().try_get_remaining_line_quantity(&po_id, &1);
+    assert_eq!(res_missing_po, Err(Ok(PoError::NotFound)));
+
+    // Create and fund PO
+    authorized_create(&f, po_id, &lines);
+    authorized_accept(&f, po_id);
+    let po = header(&f, po_id);
+    TokenClient::new(&f.env, &f.token).mint(&f.buyer, &po.total_value);
+    let invoke = MockAuthInvoke {
+        contract: &f.contract,
+        fn_name: "fund_po",
+        args: (po_id,).into_val(&f.env),
+        sub_invokes: &[],
+    };
+    f.client()
+        .mock_auths(&[MockAuth {
+            address: &f.buyer,
+            invoke: &invoke,
+        }])
+        .fund_po(&po_id);
+
+    // - Full ordered_quantity immediately after PO creation and funding
+    assert_eq!(f.client().get_remaining_line_quantity(&po_id, &1), 10);
+    assert_eq!(f.client().get_remaining_line_quantity(&po_id, &2), 8);
+
+    // - Unknown line_id on an existing PO returns Err(Ok(PoError::NotFound))
+    let res_unknown_line = f.client().try_get_remaining_line_quantity(&po_id, &99);
+    assert_eq!(res_unknown_line, Err(Ok(PoError::NotFound)));
+
+    // Submit receipt with partial quantity for line 1 (e.g. 4 out of 10)
+    let quantities = soroban_sdk::vec![
+        &f.env,
+        ReceiptQuantityInput {
+            line_id: 1,
+            quantity_delta: 4,
+        },
+    ];
+    let submit_invoke = MockAuthInvoke {
+        contract: &f.contract,
+        fn_name: "submit_receipt",
+        args: (po_id, receipt_id, quantities.clone()).into_val(&f.env),
+        sub_invokes: &[],
+    };
+    f.client()
+        .mock_auths(&[MockAuth {
+            address: &f.supplier,
+            invoke: &submit_invoke,
+        }])
+        .submit_receipt(&po_id, &receipt_id, &quantities);
+
+    // - Unchanged after a submitted (but not yet settled) receipt
+    assert_eq!(f.client().get_remaining_line_quantity(&po_id, &1), 10);
+
+    // Reject the receipt
+    let reject_invoke = MockAuthInvoke {
+        contract: &f.contract,
+        fn_name: "reject_receipt",
+        args: (po_id, receipt_id).into_val(&f.env),
+        sub_invokes: &[],
+    };
+    f.client()
+        .mock_auths(&[MockAuth {
+            address: &f.buyer,
+            invoke: &reject_invoke,
+        }])
+        .reject_receipt(&po_id, &receipt_id);
+
+    // - Unchanged after a rejected receipt
+    assert_eq!(f.client().get_remaining_line_quantity(&po_id, &1), 10);
+
+    // Submit new partial receipt and settle
+    let receipt_id_2 = 2_u64;
+    let quantities_2 = soroban_sdk::vec![
+        &f.env,
+        ReceiptQuantityInput {
+            line_id: 1,
+            quantity_delta: 4,
+        },
+    ];
+    let submit_invoke_2 = MockAuthInvoke {
+        contract: &f.contract,
+        fn_name: "submit_receipt",
+        args: (po_id, receipt_id_2, quantities_2.clone()).into_val(&f.env),
+        sub_invokes: &[],
+    };
+    f.client()
+        .mock_auths(&[MockAuth {
+            address: &f.supplier,
+            invoke: &submit_invoke_2,
+        }])
+        .submit_receipt(&po_id, &receipt_id_2, &quantities_2);
+
+    let settle_invoke = MockAuthInvoke {
+        contract: &f.contract,
+        fn_name: "accept_receipt_and_settle",
+        args: (po_id, receipt_id_2).into_val(&f.env),
+        sub_invokes: &[],
+    };
+    f.client()
+        .mock_auths(&[MockAuth {
+            address: &f.buyer,
+            invoke: &settle_invoke,
+        }])
+        .accept_receipt_and_settle(&po_id, &receipt_id_2);
+
+    // - Reduced remaining quantity after a partial receipt settlement (10 - 4 = 6)
+    assert_eq!(f.client().get_remaining_line_quantity(&po_id, &1), 6);
+
+    // Settle the rest of line 1 (6 remaining) and all of line 2 (8 remaining)
+    let receipt_id_3 = 3_u64;
+    let quantities_3 = soroban_sdk::vec![
+        &f.env,
+        ReceiptQuantityInput {
+            line_id: 1,
+            quantity_delta: 6,
+        },
+        ReceiptQuantityInput {
+            line_id: 2,
+            quantity_delta: 8,
+        },
+    ];
+    let submit_invoke_3 = MockAuthInvoke {
+        contract: &f.contract,
+        fn_name: "submit_receipt",
+        args: (po_id, receipt_id_3, quantities_3.clone()).into_val(&f.env),
+        sub_invokes: &[],
+    };
+    f.client()
+        .mock_auths(&[MockAuth {
+            address: &f.supplier,
+            invoke: &submit_invoke_3,
+        }])
+        .submit_receipt(&po_id, &receipt_id_3, &quantities_3);
+
+    let settle_invoke_3 = MockAuthInvoke {
+        contract: &f.contract,
+        fn_name: "accept_receipt_and_settle",
+        args: (po_id, receipt_id_3).into_val(&f.env),
+        sub_invokes: &[],
+    };
+    f.client()
+        .mock_auths(&[MockAuth {
+            address: &f.buyer,
+            invoke: &settle_invoke_3,
+        }])
+        .accept_receipt_and_settle(&po_id, &receipt_id_3);
+
+    // - 0 once the line is fully accepted and the PO closes
+    assert_eq!(f.client().get_remaining_line_quantity(&po_id, &1), 0);
+    assert_eq!(f.client().get_remaining_line_quantity(&po_id, &2), 0);
+    assert_eq!(header(&f, po_id).status, PoStatus::Closed);
+}
+
 fn create_funded_po(f: &Fixture, po_id: u64, lines: &Vec<LineInput>) {
     let admin = StellarAssetClient::new(&f.env, &f.token);
     admin.mock_all_auths().mint(&f.buyer, &1_000);
