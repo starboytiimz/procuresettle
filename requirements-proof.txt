@@ -7,7 +7,7 @@ idna==3.20
 mnemonic==0.21
 pycparser==3.12
 pydantic==2.14.3
-pydantic_core==2.50.4
+pydantic_core==2.50.5
 requests-sse==0.5.3
 requests==2.34.2
 stellar-sdk==13.1.0
