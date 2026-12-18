@@ -3895,3 +3895,41 @@ fn unordered_line_ids_are_accepted_during_creation() {
     assert_eq!(independent_total, 91);
     assert_eq!(po.total_value, independent_total);
 }
+
+#[test]
+fn reject_receipt_missing_receipt_and_unknown_po_leave_state_unchanged() {
+    let f = fixture();
+    let token_client = TokenClient::new(&f.env, &f.token);
+
+    funded_flagship(&f, 240);
+    let receipt = valid_receipt(&f);
+    authorized_submit(&f, 240, 1, &receipt);
+
+    let header_before = header(&f, 240);
+    let line_1_before = f.client().get_line(&240, &1);
+    let line_2_before = f.client().get_line(&240, &2);
+    let receipt_before = f.client().get_receipt(&240, &1);
+    let buyer_balance_before = token_client.balance(&f.buyer);
+    let supplier_balance_before = token_client.balance(&f.supplier);
+    let contract_balance_before = token_client.balance(&f.contract);
+
+    // Missing receipt on existing PO
+    let missing_receipt_res = f.client().mock_all_auths().try_reject_receipt(&240, &999);
+    assert_eq!(missing_receipt_res, Err(Ok(PoError::ReceiptNotFound)));
+
+    // Receipt ID 0 on existing PO
+    let zero_receipt_res = f.client().mock_all_auths().try_reject_receipt(&240, &0);
+    assert_eq!(zero_receipt_res, Err(Ok(PoError::ReceiptNotFound)));
+
+    // Unknown PO and receipt
+    let unknown_po_res = f.client().mock_all_auths().try_reject_receipt(&999, &1);
+    assert_eq!(unknown_po_res, Err(Ok(PoError::ReceiptNotFound)));
+
+    assert_eq!(header(&f, 240), header_before);
+    assert_eq!(f.client().get_line(&240, &1), line_1_before);
+    assert_eq!(f.client().get_line(&240, &2), line_2_before);
+    assert_eq!(f.client().get_receipt(&240, &1), receipt_before);
+    assert_eq!(token_client.balance(&f.buyer), buyer_balance_before);
+    assert_eq!(token_client.balance(&f.supplier), supplier_balance_before);
+    assert_eq!(token_client.balance(&f.contract), contract_balance_before);
+}
