@@ -132,6 +132,9 @@ jobs:
       - name: Build contract
         run: stellar contract build --locked --package procuresettle
 
+      - name: Check WASM size limit
+        run: python3 scripts/check-wasm-size.py
+
       - name: Verify Cargo.lock is unchanged
         run: git diff --exit-code Cargo.lock
 
