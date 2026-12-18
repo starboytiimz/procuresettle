@@ -932,6 +932,21 @@ impl PoSettlement {
             .ok_or(PoError::NotFound)
     }
 
+    /// Returns whether `po_id` is awaiting funding after supplier acceptance.
+    ///
+    /// No authorization is required.
+    ///
+    /// # Errors
+    /// * [`PoError::NotFound`] - no header is stored for `po_id`.
+    pub fn is_po_accepted(env: Env, po_id: u64) -> Result<bool, PoError> {
+        extend_contract_ttl(&env);
+        env.storage()
+            .persistent()
+            .get::<_, PurchaseOrder>(&DataKey::Header(po_id))
+            .map(|po| po.status == PoStatus::Accepted)
+            .ok_or(PoError::NotFound)
+    }
+
     /// Returns the stored calculated total value for `po_id`.
     ///
     /// This is a read-only purchase-order lookup and does not derive or modify
