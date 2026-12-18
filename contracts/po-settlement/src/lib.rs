@@ -1017,6 +1017,27 @@ impl PoSettlement {
             .ok_or(PoError::NotFound)
     }
 
+    /// Reads the cumulative refunded amount for a purchase order. No authorization is required.
+    ///
+    /// # Arguments
+    /// * `env` - The Soroban environment.
+    /// * `po_id` - Identifier of the purchase order to read.
+    ///
+    /// # Errors
+    /// * [`PoError::NotFound`] - no purchase order header is stored for `po_id`.
+    ///
+    /// # Panics
+    /// This function contains no panicking operations. An archived contract instance must be
+    /// restored before calling.
+    pub fn get_po_refunded_value(env: Env, po_id: u64) -> Result<i128, PoError> {
+        extend_contract_ttl(&env);
+        env.storage()
+            .persistent()
+            .get::<_, PurchaseOrder>(&DataKey::Header(po_id))
+            .map(|po| po.refunded_value)
+            .ok_or(PoError::NotFound)
+    }
+
     /// Reads one stored PO line, including its accepted quantity. No authorization is required.
     ///
     /// # Arguments

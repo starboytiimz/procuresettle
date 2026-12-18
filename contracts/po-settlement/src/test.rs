@@ -3895,3 +3895,29 @@ fn unordered_line_ids_are_accepted_during_creation() {
     assert_eq!(independent_total, 91);
     assert_eq!(po.total_value, independent_total);
 }
+
+#[test]
+fn get_po_refunded_value_tracks_lifecycle_and_not_found() {
+    let f = fixture();
+    assert_eq!(f.client().try_get_po_refunded_value(&999), Err(Ok(PoError::NotFound)));
+
+    let lines = valid_lines(&f.env);
+    authorized_create(&f, 245, &lines);
+    assert_eq!(f.client().get_po_refunded_value(&245), 0);
+
+    authorized_accept(&f, 245);
+    assert_eq!(f.client().get_po_refunded_value(&245), 0);
+
+    StellarAssetClient::new(&f.env, &f.token)
+        .mock_all_auths()
+        .mint(&f.buyer, &100);
+    f.client().mock_all_auths().fund_po(&245);
+    assert_eq!(f.client().get_po_refunded_value(&245), 0);
+
+    f.client().mock_all_auths().cancel_po(&245);
+    assert_eq!(
+        f.client().get_po_refunded_value(&245),
+        header(&f, 245).refunded_value
+    );
+    assert!(f.client().get_po_refunded_value(&245) > 0);
+}
