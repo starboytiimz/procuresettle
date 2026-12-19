@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import sys
 from pathlib import Path
 
@@ -38,6 +39,11 @@ def parse_args() -> argparse.Namespace:
         type=int,
         help="maximum size in bytes",
     )
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        help="emit structured JSON report to stdout",
+    )
     return parser.parse_args()
 
 
@@ -67,12 +73,25 @@ def main() -> int:
         display_path = wasm.relative_to(ROOT)
     except ValueError:
         display_path = wasm
+
+    within_limit = size <= max_size
+    if args.json:
+        report = {
+            "wasm": str(display_path),
+            "size_bytes": size,
+            "max_size_bytes": max_size,
+            "sha256": checksum,
+            "within_limit": within_limit,
+        }
+        print(json.dumps(report))
+        return 0 if within_limit else 1
+
     print(f"WASM: {display_path}")
     print(f"Size: {size} bytes ({size / 1024:.2f} KiB)")
     print(f"SHA256: {checksum}")
     print(f"Maximum: {max_size} bytes ({max_size / 1024:.2f} KiB)")
 
-    if size > max_size:
+    if not within_limit:
         print(
             f"ERROR: WASM exceeds maximum size by {size - max_size} bytes",
             file=sys.stderr,
