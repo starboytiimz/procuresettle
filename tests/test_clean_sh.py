@@ -13,9 +13,9 @@ class CleanShTests(unittest.TestCase):
         (self.root / "contracts" / "po-settlement").mkdir(parents=True)
         (self.root / "scripts").mkdir()
         (self.root / "Cargo.toml").write_text("[package]\n", encoding="utf-8")
-        (
-            self.root / "contracts" / "po-settlement" / "Cargo.toml"
-        ).write_text("[package]\n", encoding="utf-8")
+        (self.root / "contracts" / "po-settlement" / "Cargo.toml").write_text(
+            "[package]\n", encoding="utf-8"
+        )
         shutil.copy2(self.repo_root / "scripts" / "clean.sh", self.root / "scripts")
         (self.root / "src").mkdir()
         (self.root / "src" / "lib.rs").write_text("pub fn kept() {}\n", encoding="utf-8")

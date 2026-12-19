@@ -70,17 +70,13 @@ class SuccessfulCalculationTests(unittest.TestCase):
         self.assertEqual(payload["total_payout"], "0.375")
 
     def test_single_line_receipt(self) -> None:
-        result = run_script(
-            FIXTURES / "po-single-line.json", FIXTURES / "receipt-single-line.json"
-        )
+        result = run_script(FIXTURES / "po-single-line.json", FIXTURES / "receipt-single-line.json")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertRegex(result.stdout, re.compile(r"^1\s+Widgets\s+6\s+10\s+6\s+36$", re.M))
         self.assertIn("Total payout: 36", result.stdout)
 
     def test_multiple_lines_and_individual_payouts(self) -> None:
-        result = run_script(
-            FIXTURES / "po-multi-line.json", FIXTURES / "receipt-multi-line.json"
-        )
+        result = run_script(FIXTURES / "po-multi-line.json", FIXTURES / "receipt-multi-line.json")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertRegex(result.stdout, re.compile(r"^1\s+Widgets\s+6\s+10\s+6\s+36$", re.M))
         self.assertRegex(result.stdout, re.compile(r"^2\s+Gaskets\s+4\s+4\s+5\s+20$", re.M))
@@ -99,9 +95,7 @@ class SuccessfulCalculationTests(unittest.TestCase):
             FIXTURES / "po-decimal-price.json", FIXTURES / "receipt-decimal-price.json"
         )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertRegex(
-            result.stdout, re.compile(r"^1\s+.*\s+3\s+3\s+0\.125\s+0\.375$", re.M)
-        )
+        self.assertRegex(result.stdout, re.compile(r"^1\s+.*\s+3\s+3\s+0\.125\s+0\.375$", re.M))
         self.assertIn("Total payout: 0.375", result.stdout)
         self.assertNotIn("0.3750000000000000", result.stdout)
 
@@ -135,9 +129,7 @@ class ValidationFailureTests(unittest.TestCase):
                 "receipt.json",
                 {"receipt_id": 9, "quantities": [{"line_id": 2, "quantity_delta": 5}]},
             )
-            result = run_script(
-                FIXTURES / "po-multi-line.json", receipt_file, True
-            )
+            result = run_script(FIXTURES / "po-multi-line.json", receipt_file, True)
         self.assertEqual(result.returncode, 1)
         self.assertEqual(result.stdout, "")
 
@@ -166,9 +158,7 @@ class ValidationFailureTests(unittest.TestCase):
         self.assertNotIn("Total payout", result.stdout)
 
     def test_missing_input_file(self) -> None:
-        result = run_script(
-            FIXTURES / "not-present.json", FIXTURES / "receipt-single-line.json"
-        )
+        result = run_script(FIXTURES / "not-present.json", FIXTURES / "receipt-single-line.json")
         self.assertEqual(result.returncode, 1)
         self.assertIn("file not found", result.stderr)
         self.assertNotIn("Total payout", result.stdout)

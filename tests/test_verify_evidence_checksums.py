@@ -2,10 +2,9 @@ import hashlib
 import importlib.util
 import tempfile
 import unittest
-from contextlib import redirect_stdout, redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 from pathlib import Path
-
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "verify-evidence-checksums.py"
@@ -30,9 +29,7 @@ class VerifyEvidenceChecksumsTests(unittest.TestCase):
         target = evidence / "file.txt"
         target.write_bytes(content)
         digest = hashlib.sha256(content).hexdigest()
-        (evidence / "SHA256SUMS").write_text(
-            f"{digest}  file.txt\n", encoding="utf-8"
-        )
+        (evidence / "SHA256SUMS").write_text(f"{digest}  file.txt\n", encoding="utf-8")
         return target
 
     def test_live_repository(self):

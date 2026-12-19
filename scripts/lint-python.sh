@@ -2,5 +2,5 @@
 
 set -euo pipefail
 
-ruff check scripts/
-ruff format --check scripts/
+ruff check scripts/ tests/
+ruff format --check scripts/ tests/
