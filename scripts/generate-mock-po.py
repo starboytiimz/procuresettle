@@ -74,6 +74,7 @@ def main() -> int:
 
     if args.output is not None:
         try:
+            args.output.parent.mkdir(parents=True, exist_ok=True)
             args.output.write_text(rendered, encoding="utf-8")
         except OSError as exc:
             parser.error(f"could not write --output file '{args.output}': {exc}")

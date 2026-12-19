@@ -1652,6 +1652,110 @@ fn zero_receipt_quantity_is_rejected_without_persistence() {
 }
 
 #[test]
+fn submit_receipt_rejects_accepted_and_closed_pos() {
+    let f = fixture();
+    create_and_accept(&f, 231, &valid_lines(&f.env));
+    let quantities = valid_receipt(&f);
+    assert_eq!(
+        f.client()
+            .mock_all_auths()
+            .try_submit_receipt(&231, &1, &quantities),
+        Err(Ok(PoError::InvalidState))
+    );
+    assert_eq!(
+        f.client().try_get_receipt(&231, &1),
+        Err(Ok(PoError::ReceiptNotFound))
+    );
+
+    funded_flagship(&f, 232);
+    let full = soroban_sdk::vec![
+        &f.env,
+        ReceiptQuantityInput {
+            line_id: 1,
+            quantity_delta: 10,
+        },
+        ReceiptQuantityInput {
+            line_id: 2,
+            quantity_delta: 8,
+        },
+    ];
+    authorized_submit(&f, 232, 1, &full);
+    authorized_settle(&f, 232, 1);
+    assert_eq!(header(&f, 232).status, PoStatus::Closed);
+    assert_eq!(
+        f.client()
+            .mock_all_auths()
+            .try_submit_receipt(&232, &2, &quantities),
+        Err(Ok(PoError::InvalidState))
+    );
+    assert_eq!(
+        f.client().try_get_receipt(&232, &2),
+        Err(Ok(PoError::ReceiptNotFound))
+    );
+}
+
+#[test]
+fn settle_rejects_pending_receipts_on_closed_and_cancelled_pos() {
+    let f = fixture();
+    funded_flagship(&f, 233);
+    let full = soroban_sdk::vec![
+        &f.env,
+        ReceiptQuantityInput {
+            line_id: 1,
+            quantity_delta: 10,
+        },
+        ReceiptQuantityInput {
+            line_id: 2,
+            quantity_delta: 8,
+        },
+    ];
+    authorized_submit(&f, 233, 1, &full);
+    authorized_settle(&f, 233, 1);
+    let receipt_before = f.client().get_receipt(&233, &1);
+    let balances_before = (
+        token_balance(&f, &f.buyer),
+        token_balance(&f, &f.supplier),
+        token_balance(&f, &f.contract),
+    );
+    assert_eq!(
+        f.client().mock_all_auths().try_accept_receipt_and_settle(&233, &1),
+        Err(Ok(PoError::InvalidState))
+    );
+    assert_eq!(f.client().get_receipt(&233, &1), receipt_before);
+    assert_eq!(
+        (
+            token_balance(&f, &f.buyer),
+            token_balance(&f, &f.supplier),
+            token_balance(&f, &f.contract),
+        ),
+        balances_before
+    );
+
+    funded_flagship(&f, 234);
+    authorized_submit(&f, 234, 1, &valid_receipt(&f));
+    authorized_cancel(&f, 234);
+    let receipt_before = f.client().get_receipt(&234, &1);
+    let balances_before = (
+        token_balance(&f, &f.buyer),
+        token_balance(&f, &f.supplier),
+        token_balance(&f, &f.contract),
+    );
+    assert_eq!(
+        f.client().mock_all_auths().try_accept_receipt_and_settle(&234, &1),
+        Err(Ok(PoError::InvalidState))
+    );
+    assert_eq!(f.client().get_receipt(&234, &1), receipt_before);
+    assert_eq!(
+        (
+            token_balance(&f, &f.buyer),
+            token_balance(&f, &f.supplier),
+            token_balance(&f, &f.contract),
+        ),
+        balances_before
+    );
+}
+
+#[test]
 fn duplicate_line_in_receipt_is_rejected_without_partial_state() {
     let f = fixture();
     funded_flagship(&f, 79);
