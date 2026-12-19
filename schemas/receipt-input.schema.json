@@ -1,5 +1,5 @@
 {
-  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/starboytiimz/procuresettle/schemas/receipt-input.schema.json",
   "title": "ProcureSettle receipt submission input",
   "description": "Receipt quantities submitted against a purchase order. The contract bounds the quantity array to MAX_LINES (8) entries.",
