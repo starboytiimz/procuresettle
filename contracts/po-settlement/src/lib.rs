@@ -1017,6 +1017,33 @@ impl PoSettlement {
             .ok_or(PoError::NotFound)
     }
 
+    /// Returns whether the specified purchase order is funded. No authorization is required.
+    ///
+    /// # Errors
+    /// * [`PoError::NotFound`] - no header is stored for `po_id`.
+    pub fn is_po_funded(env: Env, po_id: u64) -> Result<bool, PoError> {
+        extend_contract_ttl(&env);
+        env.storage()
+            .persistent()
+            .get::<_, PurchaseOrder>(&DataKey::Header(po_id))
+            .map(|po| po.status == PoStatus::Funded)
+            .ok_or(PoError::NotFound)
+    }
+
+    /// Returns whether the specified purchase order is cancelled.
+    /// No authorization is required.
+    ///
+    /// # Errors
+    /// * [`PoError::NotFound`] - no header is stored for `po_id`.
+    pub fn is_po_cancelled(env: Env, po_id: u64) -> Result<bool, PoError> {
+        extend_contract_ttl(&env);
+        env.storage()
+            .persistent()
+            .get::<_, PurchaseOrder>(&DataKey::Header(po_id))
+            .map(|po| po.status == PoStatus::Cancelled)
+            .ok_or(PoError::NotFound)
+    }
+
     /// Reads one stored PO line, including its accepted quantity. No authorization is required.
     ///
     /// # Arguments
@@ -1051,6 +1078,25 @@ impl PoSettlement {
         line.ordered_quantity
             .checked_sub(line.accepted_quantity)
             .ok_or(PoError::ArithmeticOverflow)
+    }
+
+    /// Returns the immutable ordered quantity for a stored PO line.
+    /// No authorization is required.
+    ///
+    /// # Errors
+    /// * [`PoError::NotFound`] - no PO line is stored for `po_id` and `line_id`.
+    pub fn get_line_ordered_quantity(
+        env: Env,
+        po_id: u64,
+        line_id: u32,
+    ) -> Result<u64, PoError> {
+        extend_contract_ttl(&env);
+        let line: PoLine = env
+            .storage()
+            .persistent()
+            .get(&DataKey::Line(po_id, line_id))
+            .ok_or(PoError::NotFound)?;
+        Ok(line.ordered_quantity)
     }
 }
 
