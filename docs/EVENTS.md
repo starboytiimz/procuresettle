@@ -7,7 +7,7 @@ values are signed `i128` token base units; identifiers are `u64` values and
 addresses are Soroban `Address` values.
 
 The contract emits `po_created`, `po_funded`, `receipt_submitted`,
-`receipt_rejected`, `receipt_settled`, and `po_refunded`. The `po_accepted`
+`receipt_rejected`, `receipt_settled`, `po_closed`, and `po_refunded`. The `po_accepted`
 and `po_cancelled` rows describe reserved schemas.
 
 For event ingestion and checkpointing, see [the indexing guide](EVENT-INDEXING.md).
@@ -22,6 +22,7 @@ For event ingestion and checkpointing, see [the indexing guide](EVENT-INDEXING.m
 | `receipt_submitted` | `submit_receipt` | `("receipt_submitted", po_id, receipt_id)` | `supplier` |
 | `receipt_rejected` | `reject_receipt` | `("receipt_rejected", po_id, receipt_id)` | `buyer` |
 | `receipt_settled` | `accept_receipt_and_settle` | `("receipt_settled", po_id, receipt_id)` | `payout` |
+| `po_closed` | `accept_receipt_and_settle` | `("po_closed", po_id)` | `(buyer, supplier, paid_value)` |
 | `po_cancelled` | `cancel_po` | `("po_cancelled", po_id)` | `refund` |
 | `po_refunded` | `cancel_po` | `("po_refunded", po_id)` | `(buyer, refund)` |
 
@@ -68,6 +69,14 @@ quantity-derived payout to the supplier.
 
 - Topics: `("receipt_settled", po_id, receipt_id)`
 - Data: `payout`
+
+## `po_closed`
+
+Published after the final settlement transitions the PO to `Closed`, following
+`receipt_settled`.
+
+- Topics: `("po_closed", po_id)`
+- Data: `(buyer, supplier, paid_value)`
 
 ## `po_cancelled`
 
