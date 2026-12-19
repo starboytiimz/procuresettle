@@ -241,6 +241,23 @@ def format_amount(value: Decimal) -> str:
     return format(value.normalize(), "f")
 
 
+def format_json(payouts: list[PayoutLine], total: Decimal) -> str:
+    return json.dumps({
+        "lines": [
+            {
+                "line_id": line.line_id,
+                "description": line.description,
+                "quantity_delta": line.quantity_delta,
+                "remaining": line.remaining,
+                "unit_price": format_amount(line.unit_price),
+                "payout": format_amount(line.value),
+            }
+            for line in payouts
+        ],
+        "total_payout": format_amount(total),
+    })
+
+
 def print_table(payouts: list[PayoutLine], total: Decimal) -> None:
     headers = ("Line", "Description", "Delta", "Remaining", "Unit price", "Payout")
     rows = [
@@ -290,6 +307,9 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="PATH",
         help="path to the receipt JSON file (receipt_id plus quantities with line_id and quantity_delta)",
     )
+    parser.add_argument(
+        "--json", action="store_true", help="Print JSON with exact monetary strings"
+    )
     return parser
 
 
@@ -306,7 +326,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 
-    print_table(payouts, total)
+    if args.json:
+        print(format_json(payouts, total))
+    else:
+        print_table(payouts, total)
     return 0
 
 
