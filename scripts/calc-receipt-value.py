@@ -267,6 +267,24 @@ def print_table(payouts: list[PayoutLine], total: Decimal) -> None:
     print(f"Total payout: {format_amount(total)}")
 
 
+def format_json(payouts: list[PayoutLine], total: Decimal) -> str:
+    payload = {
+        "lines": [
+            {
+                "line_id": payout.line_id,
+                "description": payout.description,
+                "quantity_delta": payout.quantity_delta,
+                "remaining": payout.remaining,
+                "unit_price": format_amount(payout.unit_price),
+                "payout": format_amount(payout.value),
+            }
+            for payout in payouts
+        ],
+        "total_payout": format_amount(total),
+    }
+    return json.dumps(payload, indent=2)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Calculate an offline receipt settlement payout from PO line prices.",
@@ -290,6 +308,7 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="PATH",
         help="path to the receipt JSON file (receipt_id plus quantities with line_id and quantity_delta)",
     )
+    parser.add_argument("--json", action="store_true", help="print the payout result as JSON")
     return parser
 
 
@@ -306,7 +325,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 
-    print_table(payouts, total)
+    if args.json:
+        print(format_json(payouts, total))
+    else:
+        print_table(payouts, total)
     return 0
 
 

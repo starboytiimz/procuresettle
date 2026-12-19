@@ -1052,6 +1052,22 @@ impl PoSettlement {
             .checked_sub(line.accepted_quantity)
             .ok_or(PoError::ArithmeticOverflow)
     }
+
+    /// Returns the cumulative accepted quantity for a stored PO line.
+    /// No authorization is required.
+    pub fn get_line_accepted_quantity(
+        env: Env,
+        po_id: u64,
+        line_id: u32,
+    ) -> Result<u64, PoError> {
+        extend_contract_ttl(&env);
+        let line: PoLine = env
+            .storage()
+            .persistent()
+            .get(&DataKey::Line(po_id, line_id))
+            .ok_or(PoError::NotFound)?;
+        Ok(line.accepted_quantity)
+    }
 }
 
 /// Renew the executable and instance while the instance is still live.

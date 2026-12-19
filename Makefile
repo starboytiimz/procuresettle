@@ -1,5 +1,4 @@
-
-.PHONY: build test fmt lint check check-evidence clean
+.PHONY: build test fmt lint check check-evidence clean python-test check-formatting
 
 # Build the ProcureSettle Soroban contract.
 build:
@@ -23,6 +22,12 @@ check: fmt lint test check-evidence
 # Verify evidence bundle checksums.
 check-evidence:
 	python3 scripts/verify-evidence-checksums.py
+
+python-test:
+	python3 -m unittest discover -s tests -v
+
+check-formatting:
+	bash scripts/check-formatting.sh
 
 # Remove generated Cargo build artifacts.
 clean:

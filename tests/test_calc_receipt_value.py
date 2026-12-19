@@ -25,16 +25,21 @@ sys.modules[SPEC.name] = calculator
 SPEC.loader.exec_module(calculator)
 
 
-def run_script(po_file: Path, receipt_file: Path) -> subprocess.CompletedProcess[str]:
+def run_script(
+    po_file: Path, receipt_file: Path, json_output: bool = False
+) -> subprocess.CompletedProcess[str]:
+    args = [
+        sys.executable,
+        str(SCRIPT),
+        "--po-file",
+        str(po_file),
+        "--receipt-file",
+        str(receipt_file),
+    ]
+    if json_output:
+        args.append("--json")
     return subprocess.run(
-        [
-            sys.executable,
-            str(SCRIPT),
-            "--po-file",
-            str(po_file),
-            "--receipt-file",
-            str(receipt_file),
-        ],
+        args,
         capture_output=True,
         text=True,
         check=False,
@@ -42,6 +47,28 @@ def run_script(po_file: Path, receipt_file: Path) -> subprocess.CompletedProcess
 
 
 class SuccessfulCalculationTests(unittest.TestCase):
+    def test_json_output_is_exact_for_integer_and_decimal_prices(self) -> None:
+        integer = run_script(
+            FIXTURES / "po-single-line.json",
+            FIXTURES / "receipt-single-line.json",
+            True,
+        )
+        self.assertEqual(integer.returncode, 0, integer.stderr)
+        payload = json.loads(integer.stdout)
+        self.assertEqual(payload["total_payout"], "36")
+        self.assertEqual(payload["lines"][0]["payout"], "36")
+
+        decimal = run_script(
+            FIXTURES / "po-decimal-price.json",
+            FIXTURES / "receipt-decimal-price.json",
+            True,
+        )
+        self.assertEqual(decimal.returncode, 0, decimal.stderr)
+        payload = json.loads(decimal.stdout)
+        self.assertEqual(payload["lines"][0]["unit_price"], "0.125")
+        self.assertEqual(payload["lines"][0]["payout"], "0.375")
+        self.assertEqual(payload["total_payout"], "0.375")
+
     def test_single_line_receipt(self) -> None:
         result = run_script(
             FIXTURES / "po-single-line.json", FIXTURES / "receipt-single-line.json"
@@ -101,6 +128,19 @@ class SuccessfulCalculationTests(unittest.TestCase):
 
 
 class ValidationFailureTests(unittest.TestCase):
+    def test_json_validation_error_emits_no_json_stdout(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            receipt_file = write_json(
+                directory,
+                "receipt.json",
+                {"receipt_id": 9, "quantities": [{"line_id": 2, "quantity_delta": 5}]},
+            )
+            result = run_script(
+                FIXTURES / "po-multi-line.json", receipt_file, True
+            )
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, "")
+
     def test_delta_exceeds_remaining_quantity(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             receipt_file = write_json(

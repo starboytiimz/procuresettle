@@ -415,6 +415,49 @@ fn valid_po_creation_derives_total_and_stores_terms() {
 }
 
 #[test]
+fn get_line_accepted_quantity_tracks_settlement_and_not_found() {
+    let f = fixture();
+    funded_flagship(&f, 235);
+    assert_eq!(f.client().get_line_accepted_quantity(&235, &1), 0);
+    assert_eq!(f.client().get_line_accepted_quantity(&235, &2), 0);
+
+    let partial = soroban_sdk::vec![
+        &f.env,
+        ReceiptQuantityInput {
+            line_id: 1,
+            quantity_delta: 5,
+        },
+    ];
+    authorized_submit(&f, 235, 1, &partial);
+    authorized_settle(&f, 235, 1);
+    assert_eq!(f.client().get_line_accepted_quantity(&235, &1), 5);
+
+    let final_receipt = soroban_sdk::vec![
+        &f.env,
+        ReceiptQuantityInput {
+            line_id: 1,
+            quantity_delta: 5,
+        },
+        ReceiptQuantityInput {
+            line_id: 2,
+            quantity_delta: 8,
+        },
+    ];
+    authorized_submit(&f, 235, 2, &final_receipt);
+    authorized_settle(&f, 235, 2);
+    assert_eq!(f.client().get_line_accepted_quantity(&235, &1), 10);
+    assert_eq!(f.client().get_line_accepted_quantity(&235, &2), 8);
+    assert_eq!(
+        f.client().try_get_line_accepted_quantity(&999, &1),
+        Err(Ok(PoError::NotFound))
+    );
+    assert_eq!(
+        f.client().try_get_line_accepted_quantity(&235, &999),
+        Err(Ok(PoError::NotFound))
+    );
+}
+
+#[test]
 fn po_metadata_getters_return_stored_values() {
     let f = fixture();
     let lines = valid_lines(&f.env);
