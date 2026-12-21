@@ -1,4 +1,4 @@
-.PHONY: build test fmt lint check check-evidence clean python-test check-formatting
+.PHONY: build test fmt lint check check-evidence clean python-test check-formatting lint-python hygiene
 
 # Build the ProcureSettle Soroban contract.
 build:
@@ -28,6 +28,12 @@ python-test:
 
 check-formatting:
 	bash scripts/check-formatting.sh
+
+lint-python:
+	./scripts/lint-python.sh
+
+hygiene:
+	./scripts/check-repo-hygiene.sh
 
 # Remove generated Cargo build artifacts.
 clean:
