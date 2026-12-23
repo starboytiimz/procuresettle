@@ -7,6 +7,7 @@ import os
 import shutil
 import stat
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -28,6 +29,12 @@ class SetupIdentitiesTests(unittest.TestCase):
         self, *args: str, env: dict[str, str] | None = None
     ) -> subprocess.CompletedProcess[str]:
         bash = shutil.which("bash")
+        if sys.platform == "win32":
+            git_bash = (
+                Path(os.environ.get("ProgramFiles", "")) / "Git" / "bin" / "bash.exe"
+            )
+            if git_bash.is_file():
+                bash = str(git_bash)
         self.assertIsNotNone(bash, "bash is required to run the shell script tests")
         return subprocess.run(
             [bash, str(SCRIPT), *args],
@@ -121,7 +128,11 @@ esac
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue(output_file.is_file())
-        self.assertEqual(stat.S_IMODE(output_file.stat().st_mode), 0o600)
+        if sys.platform == "win32":
+            # Windows NTFS/MSYS ACLs do not expose POSIX mode 0600 reliably.
+            pass
+        else:
+            self.assertEqual(stat.S_IMODE(output_file.stat().st_mode), 0o600)
         content = output_file.read_text(encoding="utf-8")
         self.assertIn("NETWORK=testnet\n", content)
         self.assertIn("BUYER_ADDRESS=GBUYER\n", content)
