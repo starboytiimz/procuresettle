@@ -962,7 +962,6 @@ fn empty_line_collection_is_rejected() {
     assert!(f.client().try_get_po(&55).is_err());
 }
 
-
 #[test]
 fn duplicate_adjacent_line_ids_return_exact_error_without_partial_state() {
     let f = fixture();
@@ -981,28 +980,21 @@ fn duplicate_adjacent_line_ids_return_exact_error_without_partial_state() {
         },
     ];
 
-    let result = f
-        .client()
-        .mock_all_auths()
-        .try_create_po(&47, &f.buyer, &f.supplier, &f.token, &lines);
+    let result =
+        f.client()
+            .mock_all_auths()
+            .try_create_po(&47, &f.buyer, &f.supplier, &f.token, &lines);
 
     assert_eq!(result, Err(Ok(PoError::DuplicateLineId)));
 
-    assert_eq!(
-        f.client().try_get_po(&47),
-        Err(Ok(PoError::NotFound))
-    );
-    assert_eq!(
-        f.client().try_get_line(&47, &1),
-        Err(Ok(PoError::NotFound))
-    );
+    assert_eq!(f.client().try_get_po(&47), Err(Ok(PoError::NotFound)));
+    assert_eq!(f.client().try_get_line(&47, &1), Err(Ok(PoError::NotFound)));
 
     assert!(
         f.env.events().all().events().is_empty(),
         "Duplicate line IDs must not emit creation events"
     );
 }
-
 
 #[test]
 fn duplicate_non_adjacent_line_ids_return_exact_error_without_partial_state() {
@@ -1027,17 +1019,14 @@ fn duplicate_non_adjacent_line_ids_return_exact_error_without_partial_state() {
         },
     ];
 
-    let result = f
-        .client()
-        .mock_all_auths()
-        .try_create_po(&56, &f.buyer, &f.supplier, &f.token, &lines);
+    let result =
+        f.client()
+            .mock_all_auths()
+            .try_create_po(&56, &f.buyer, &f.supplier, &f.token, &lines);
 
     assert_eq!(result, Err(Ok(PoError::DuplicateLineId)));
 
-    assert_eq!(
-        f.client().try_get_po(&56),
-        Err(Ok(PoError::NotFound))
-    );
+    assert_eq!(f.client().try_get_po(&56), Err(Ok(PoError::NotFound)));
 
     for line_id in [1_u32, 2_u32] {
         assert_eq!(
@@ -1082,7 +1071,6 @@ fn duplicate_po_id_does_not_overwrite_header_or_lines() {
 }
 
 #[test]
-
 #[test]
 fn multiplication_overflow_returns_exact_error_without_partial_state() {
     let f = fixture();
@@ -1095,21 +1083,15 @@ fn multiplication_overflow_returns_exact_error_without_partial_state() {
         },
     ];
 
-    let result = f
-        .client()
-        .mock_all_auths()
-        .try_create_po(&49, &f.buyer, &f.supplier, &f.token, &lines);
+    let result =
+        f.client()
+            .mock_all_auths()
+            .try_create_po(&49, &f.buyer, &f.supplier, &f.token, &lines);
 
     assert_eq!(result, Err(Ok(PoError::ArithmeticOverflow)));
 
-    assert_eq!(
-        f.client().try_get_po(&49),
-        Err(Ok(PoError::NotFound))
-    );
-    assert_eq!(
-        f.client().try_get_line(&49, &1),
-        Err(Ok(PoError::NotFound))
-    );
+    assert_eq!(f.client().try_get_po(&49), Err(Ok(PoError::NotFound)));
+    assert_eq!(f.client().try_get_line(&49, &1), Err(Ok(PoError::NotFound)));
 
     assert!(
         f.env.events().all().events().is_empty(),
@@ -1118,7 +1100,6 @@ fn multiplication_overflow_returns_exact_error_without_partial_state() {
 }
 
 #[test]
-
 #[test]
 fn aggregate_total_overflow_returns_exact_error_without_partial_state() {
     let f = fixture();
@@ -1136,17 +1117,14 @@ fn aggregate_total_overflow_returns_exact_error_without_partial_state() {
         },
     ];
 
-    let result = f
-        .client()
-        .mock_all_auths()
-        .try_create_po(&50, &f.buyer, &f.supplier, &f.token, &lines);
+    let result =
+        f.client()
+            .mock_all_auths()
+            .try_create_po(&50, &f.buyer, &f.supplier, &f.token, &lines);
 
     assert_eq!(result, Err(Ok(PoError::ArithmeticOverflow)));
 
-    assert_eq!(
-        f.client().try_get_po(&50),
-        Err(Ok(PoError::NotFound))
-    );
+    assert_eq!(f.client().try_get_po(&50), Err(Ok(PoError::NotFound)));
 
     for line_id in [1_u32, 2_u32] {
         assert_eq!(
@@ -1266,7 +1244,6 @@ fn line_count_boundary_validation_7_8_9() {
 }
 
 #[test]
-
 #[test]
 fn buyer_cannot_be_its_own_supplier() {
     let f = fixture();
@@ -1279,10 +1256,7 @@ fn buyer_cannot_be_its_own_supplier() {
 
     assert_eq!(result, Err(Ok(PoError::InvalidParties)));
 
-    assert_eq!(
-        f.client().try_get_po(&53),
-        Err(Ok(PoError::NotFound))
-    );
+    assert_eq!(f.client().try_get_po(&53), Err(Ok(PoError::NotFound)));
 
     for line_id in [1_u32, 2_u32] {
         assert_eq!(
@@ -3780,7 +3754,6 @@ fn fresh_funded_mutual_cancel_refunds_full_value() {
     assert_po_conservation(&f, 206);
 }
 
-
 #[test]
 fn get_po_refunded_value_returns_correct_values_across_lifecycle_states() {
     let f = fixture();
@@ -3862,7 +3835,6 @@ fn get_po_refunded_value_returns_correct_values_across_lifecycle_states() {
     assert_eq!(f.client().get_po_refunded_value(&306), 44);
 }
 
-
 #[test]
 fn get_po_refunded_value_returns_not_found_for_unknown_po() {
     let f = fixture();
@@ -3872,7 +3844,6 @@ fn get_po_refunded_value_returns_not_found_for_unknown_po() {
         Err(Ok(PoError::NotFound))
     );
 }
-
 
 #[test]
 fn failed_refund_transfer_rolls_back_mutual_cancellation() {
