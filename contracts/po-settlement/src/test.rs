@@ -773,6 +773,37 @@ fn supplier_acceptance_changes_only_status_and_second_acceptance_fails() {
     assert_eq!(after.supplier, before.supplier);
     assert_eq!(after.token, before.token);
     assert_eq!(after.total_value, before.total_value);
+}
+
+#[test]
+fn accept_po_emits_no_events_and_repeated_accept_returns_invalid_state() {
+    let f = fixture();
+    let lines = valid_lines(&f.env);
+    let po_id = 1;
+    authorized_create(&f, po_id, &lines);
+
+    // First acceptance: should succeed and emit zero contract events
+    let events_before = f.env.events().all();
+    let result = f.client().try_accept_po(&po_id);
+    assert!(result.is_ok(), "first accept_po should succeed");
+    let events_after = f.env.events().all();
+    let new_events = events_after.iter().skip(events_before.len()).collect::<Vec<_>>();
+    assert_eq!(new_events.len(), 0, "valid accept_po must emit zero contract events");
+
+    // Verify state changed to Accepted
+    let po = header(&f, po_id);
+    assert_eq!(po.status, PoStatus::Accepted);
+
+    // Second acceptance: should return InvalidState and leave state unchanged
+    let result = f.client().try_accept_po(&po_id);
+    assert!(result.is_err(), "second accept_po should fail");
+    let err = result.unwrap_err();
+    assert_eq!(err, Ok(PoError::InvalidState), "repeated accept_po must return InvalidState");
+
+    // Verify state is still Accepted (unchanged)
+    let po = header(&f, po_id);
+    assert_eq!(po.status, PoStatus::Accepted);
+}
     assert_eq!(after.line_count, before.line_count);
     assert_eq!(f.client().get_line(&42, &1), line_a);
     assert_eq!(f.client().get_line(&42, &2), line_b);
